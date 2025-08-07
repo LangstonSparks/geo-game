@@ -3,64 +3,113 @@
 <head>
   <meta charset="UTF-8" />
   <title>Image Location Guesser</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: Arial, sans-serif;
-      text-align: center;
       margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #a8edea, #fed6e3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: #ffffff;
       padding: 40px;
-      background-color: #f5f5f5;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 100%;
+      max-width: 500px;
+      border: 2px solid #ff77b3;
     }
 
     h1 {
-      color: #333;
-    }
-
-    #uploadSection {
-      background: white;
-      padding: 40px;
-      border-radius: 10px;
-      box-shadow: 0px 4px 8px rgba(0,0,0,0.1);
-      display: inline-block;
+      margin-bottom: 20px;
+      font-size: 26px;
+      color: #ff3399;
     }
 
     input[type="file"] {
       margin-bottom: 20px;
+      padding: 10px;
     }
 
     button {
-      background-color: #007bff;
-      border: none;
+      background-color: #ff3399;
       color: white;
-      padding: 10px 20px;
+      padding: 12px 26px;
       font-size: 16px;
-      border-radius: 5px;
+      border: none;
+      border-radius: 8px;
       cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 14px rgba(255, 51, 153, 0.3);
     }
 
     button:hover {
-      background-color: #0056b3;
+      background-color: #e02682;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(255, 51, 153, 0.35);
+    }
+
+    #preview {
+      margin-top: 20px;
+      max-width: 100%;
+      border-radius: 12px;
+      display: none;
+      border: 1px solid #ccc;
+    }
+
+    #loader {
+      margin-top: 15px;
+      display: none;
+      color: #666;
+      font-style: italic;
     }
 
     #result {
       margin-top: 20px;
       font-size: 18px;
-      font-weight: bold;
-      color: #444;
+      font-weight: 600;
+      color: #333;
     }
   </style>
 </head>
 <body>
-  <h1>Guess the Location from Your Image</h1>
-  <div id="uploadSection">
-    <input type="file" id="imageInput"><br>
-    <button onclick="uploadImage()">Upload</button>
+  <div class="container">
+    <h1>📍 Image Location Guesser</h1>
+    <input type="file" id="imageInput" accept="image/*">
+    <button onclick="uploadImage()">Guess Location</button>
+
+    <img id="preview" />
+    <div id="loader">🔄 Analyzing image, please wait...</div>
     <p id="result"></p>
   </div>
 
   <script>
+    const input = document.getElementById("imageInput");
+    const preview = document.getElementById("preview");
+    const loader = document.getElementById("loader");
+    const result = document.getElementById("result");
+
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+        result.textContent = "";
+      }
+    });
+
     async function uploadImage() {
-      const input = document.getElementById("imageInput");
       const file = input.files[0];
       if (!file) {
         alert("Please select an image first.");
@@ -70,20 +119,21 @@
       const formData = new FormData();
       formData.append("file", file);
 
+      loader.style.display = "block";
+      result.textContent = "";
+
       try {
         const response = await fetch("http://127.0.0.1:8000/upload/", {
           method: "POST",
           body: formData
         });
 
-        if (!response.ok) {
-          throw new Error("Upload failed");
-        }
-
-        const result = await response.json();
-        document.getElementById("result").innerText = "Prediction: " + result.location;
-      } catch (error) {
-        document.getElementById("result").innerText = "Error: " + error.message;
+        const data = await response.json();
+        result.textContent = "📍 Prediction: " + data.location;
+      } catch (err) {
+        result.textContent = "❌ Error: " + err.message;
+      } finally {
+        loader.style.display = "none";
       }
     }
   </script>
